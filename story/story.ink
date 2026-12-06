@@ -12,7 +12,8 @@ VAR fear = 0
 
 === scene_hall ===
 # bg: castle_hall_night
-# music: castle_night
+# music: hall
+# ambient: hall
 # weather: dust
 Полночь. Двери замка закрылись за моей спиной сами собой, и эхо ещё долго бродило под сводами.
 # show: mc
@@ -54,6 +55,8 @@ VAR fear = 0
 
 === scene_balcony ===
 # bg: balcony_night
+# music: balcony
+# ambient: balcony
 # weather: embers
 Но я не побежала. Он молча распахнул двери на балкон, и в зал хлынул холодный лунный свет.
 Дамиан: Посмотри на неё. Ты родилась под этой луной, и она до сих пор помнит твоё имя. # emo: damian neutral

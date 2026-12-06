@@ -14,7 +14,7 @@
 <title>Рожденная Луной</title>
 <link rel="icon" href="assets/ui/ui_site_icon.png">
 <link rel="apple-touch-icon" href="assets/ui/ui_site_icon.png">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 <div id="app">
@@ -66,6 +66,7 @@
         <button data-panel="wardrobe"><i class="med"><i class="ic ic-wardrobe"></i></i><span>Гардероб</span><b></b></button>
         <button data-panel="stats"><i class="med"><i class="ic ic-stats"></i></i><span>Характеристики</span><b></b></button>
         <button data-panel="relations"><i class="med"><i class="ic ic-relations"></i></i><span>Отношения</span><b></b></button>
+        <button data-act="sound"><i class="med"><i class="ic ic-sound"></i></i><span>Звук</span><b></b></button>
         <button data-panel="settings"><i class="med"><i class="ic ic-settings"></i></i><span>Настройки</span><b></b></button>
         <button data-panel="exit"><i class="med"><i class="ic ic-exit"></i></i><span>Выход</span><b></b></button>
       </div>
@@ -79,10 +80,8 @@
       </div>
 
       <div id="screen-loading" class="screen">
-        <div class="cover"><div class="cover-img"></div><div class="moon-glow"></div></div>
-        <div class="cover-fog"><div class="fog"></div></div>
-        <div class="cover-shade"></div>
-        <div class="title-wrap"><div class="title-box"><img class="title t1" src="assets/ui/ui_title.png" alt="Рожденная Луной"><img class="title t2" src="assets/ui/ui_title.png" alt=""></div></div>
+        <canvas id="title-fx"></canvas>
+        <div class="title-wrap"><div class="title-box"><img class="title" src="assets/ui/ui_logo.png" alt="Рожденная Луной. Ни тени страха"></div></div>
         <div class="loader">
           <div class="bar"><div class="fill"></div></div>
           <div class="loader-label">Загрузка <span class="pct">0%</span></div>
@@ -110,9 +109,9 @@
     </div>
   </div>
 </div>
-<script src="js/config.js?v=4"></script>
+<script src="js/config.js?v=5"></script>
 <script src="js/ink.js"></script>
-<script src="story/story.js?v=4"></script>
-<script src="js/engine.js?v=4"></script>
+<script src="story/story.js?v=5"></script>
+<script src="js/engine.js?v=5"></script>
 </body>
 </html>
