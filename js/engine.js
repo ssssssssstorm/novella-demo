@@ -18,6 +18,12 @@ const NAME_TO_ID = {};
 Object.entries(C.characters).forEach(([id, c]) => { NAME_TO_ID[c.name.toLowerCase()] = id; });
 
 /* ---------------- Раскладка экрана ---------------- */
+/* Режим «лёгкий» для телефонов и планшетов: меньше слоёв и эффектов (память iOS). ?low и ?full переопределяют. */
+const UA = navigator.userAgent;
+const LOW = /[?&]full\b/.test(location.search) ? false : (/[?&]low\b/.test(location.search) || /iPhone|iPad|iPod|Android/i.test(UA) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(UA)) || (window.matchMedia && matchMedia('(pointer:coarse)').matches));
+document.documentElement.classList.toggle('low', LOW);
+const ZOOM = !!(window.CSS && CSS.supports && CSS.supports('zoom', '1'));
+let sideSet = false;
 const L = { s: 1, W: 1440, left: 0, top: 0, safeTop: 0, safeBot: 0 };
 const probe = document.createElement('div');
 probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
@@ -29,7 +35,10 @@ function layout() {
   const left = (w - W * s) / 2, top = (h - 2560 * s) / 2;
   Object.assign(L, { s, W, left, top });
   vp.style.width = W + 'px';
-  vp.style.transform = `translate(${left}px,${top}px) scale(${s})`;
+  if (ZOOM) { // реальный размер слоёв вместо гигантского масштабируемого блока 1440x2560
+    vp.style.transform = 'none'; vp.style.zoom = s; vp.style.left = (left / s) + 'px'; vp.style.top = (top / s) + 'px';
+  } else vp.style.transform = `translate(${left}px,${top}px) scale(${s})`;
+  if (w > 700 && !sideSet) { sideSet = true; $('#side-bg').style.backgroundImage = 'url(assets/ui/ui_side_bg.jpg)'; }
   const cs = getComputedStyle(probe);
   const st = parseFloat(cs.paddingTop) || 0, sb = parseFloat(cs.paddingBottom) || 0;
   L.safeTop = Math.max(0, st - top) / s; L.safeBot = Math.max(0, sb - top) / s;
@@ -61,12 +70,12 @@ const FX = (() => {
   }
   function set(m) {
     if (m === mode) return; mode = m; parts = [];
-    if (m === 'dust') for (let i = 0; i < 48; i++) parts.push(spawn('dust', true));
-    if (m === 'embers') { for (let i = 0; i < 26; i++) parts.push(spawn('ember', true)); for (let i = 0; i < 24; i++) parts.push(spawn('dust', true)); }
+    if (m === 'dust') for (let i = 0; i < (LOW ? 26 : 48); i++) parts.push(spawn('dust', true));
+    if (m === 'embers') { for (let i = 0; i < (LOW ? 14 : 26); i++) parts.push(spawn('ember', true)); for (let i = 0; i < (LOW ? 12 : 24); i++) parts.push(spawn('dust', true)); }
     if (!running && m !== 'none') { running = true; last = performance.now(); requestAnimationFrame(tick); }
   }
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, LOW ? 1.5 : 2);
     cv.width = Math.round(L.W * L.s * dpr); cv.height = Math.round(2560 * L.s * dpr); k = L.s * dpr;
   }
   function tick(now) {
@@ -191,8 +200,7 @@ function buildSceneFx(layer, name) {
 function setFog(f, el) {
   el = el || $('#fog');
   if (!f) { el.style.opacity = 0; return; }
-  el.style.top = f.y + 'px'; el.style.height = f.h + 'px'; el.style.opacity = 1;
-  el.style.setProperty('--fogc', `rgba(${f.color},${f.opacity})`);
+  el.style.top = f.y + 'px'; el.style.height = f.h + 'px'; el.style.opacity = Math.min(1, f.opacity * 1.5);
 }
 function setBg(name, instant) {
   if (!name || name === view.bg) return;
@@ -205,9 +213,10 @@ function setBg(name, instant) {
     buildSceneFx(next, name); setFog(sc.fog);
     if (sc.weather) { FX.set(sc.weather); view.weather = sc.weather; }
     if (instant) { next.style.transition = 'none'; bgBack.style.transition = 'none'; }
-    next.classList.add('on', 'kb'); bgBack.classList.remove('on');
+    next.classList.add('on'); if (!LOW) next.classList.add('kb'); bgBack.classList.remove('on');
     if (instant) requestAnimationFrame(() => { next.style.transition = ''; bgBack.style.transition = ''; });
-    setTimeout(() => { if (!bgBack.classList.contains('on')) bgBack.classList.remove('kb'); }, 1500);
+    const old = bgBack; // старый фон выгружаем из памяти, когда он уже невидим
+    setTimeout(() => { if (!old.classList.contains('on')) { old.classList.remove('kb'); $('.bg-img', old).style.backgroundImage = ''; $('.bg-fx', old).innerHTML = ''; } }, 1800);
   };
   loadImg(url).then(img => { if (!img) { // png тоже подойдёт
       const u2 = P.bg + 'bg_' + name + '.png'; loadImg(u2).then(i2 => { if (!i2) console.warn('Нет фона', url); go(i2 ? u2 : url); }); return; }
@@ -519,7 +528,8 @@ async function startGame(fromSave) {
   if (scr.classList.contains('show')) {
     scr.classList.add('leaving'); fade.classList.add('on');
     await wait(900);
-    scr.classList.remove('show', 'leaving');
+    scr.classList.remove('show', 'leaving'); scr.classList.add('off'); // обложка выгружается из памяти
+    $('.cover-img').style.backgroundImage = 'none';
     setTimeout(() => fade.classList.remove('on'), 250);
   }
   app.classList.add('playing');
@@ -536,7 +546,8 @@ function toTitle() {
   const has = !!readSave();
   $('#btn-start span').textContent = has ? 'Продолжить' : 'Начать';
   $('#btn-restart').classList.toggle('on', has);
-  $('#screen-loading').classList.add('show');
+  const sl = $('#screen-loading'); sl.classList.remove('off'); $('.cover-img').style.backgroundImage = '';
+  requestAnimationFrame(() => requestAnimationFrame(() => sl.classList.add('show')));
   FX.set('embers');
 }
 function endEpisode() {
@@ -634,11 +645,11 @@ function setupCover() {
 }
 const PX = { tx: 0, ty: 0, x: 0, y: 0 };
 window.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; PX.tx = (e.clientX / innerWidth - .5) * 2; PX.ty = (e.clientY / innerHeight - .5) * 2; });
-const pxEls = { bg: $$('.bg-img'), fog: [$('#fog'), $('.cover-fog')], cover: [$('.cover-img')] };
-(function pxTick(t) {
+const pxEls = { bg: $$('.bg-img'), fog: [], cover: [$('.cover-img')] };
+if (!LOW) (function pxTick(t) {
   const dx = PX.tx + Math.sin(t / 6100) * .45, dy = PX.ty + Math.cos(t / 8300) * .35;
   PX.x += (dx - PX.x) * .045; PX.y += (dy - PX.y) * .045;
-  const tr = (k, s) => `translate3d(${(-PX.x * k).toFixed(2)}px,${(-PX.y * k * .6).toFixed(2)}px,0)` + (s ? ` scale(${s})` : '');
+  const tr = (k, s) => `translate(${(-PX.x * k).toFixed(2)}px,${(-PX.y * k * .6).toFixed(2)}px)` + (s ? ` scale(${s})` : '');
   pxEls.bg.forEach(e => { e.style.transform = tr(16, 1.05); });
   pxEls.cover.forEach(e => { e.style.transform = tr(18, 1.06); });
   pxEls.fog.forEach(e => { e.style.transform = tr(42); });
@@ -656,15 +667,16 @@ async function boot() {
   const showTip = () => { if (!C.tips || !C.tips.length) return; tipEl.classList.remove('on'); setTimeout(() => { tipEl.textContent = C.tips[tipI++ % C.tips.length]; tipEl.classList.add('on'); }, 350); };
   showTip(); const tipTimer = setInterval(showTip, 2600);
   const src = JSON.stringify(storyContent);
-  const urls = new Set([P.ui + 'ui_title.png', 'assets/cover/ui_cover.jpg']);
+  const urls = new Set([P.ui + 'ui_title.png', 'assets/cover/ui_cover.jpg']);   // нужны сразу: грузим как картинки
+  const warmUrls = new Set();                                                       // остальное только прогреваем в кеш, без декодирования
   C.stats.concat([C.fear]).forEach(s => urls.add(P.ui + s.icon));
-  ['assets/fx/fog_a.png', 'assets/fx/fog_b.png', 'assets/fx/grain.png', ...['dialog', 'thought', 'narration', 'nameplate', 'nameplate_minor', 'choice', 'choice_paid', 'choice2', 'choice_paid2', 'currency', 'menu', 'panel', 'menu_item', 'menu_item_on', 'card', 'medal', 'fear_track', 'toggle_off', 'toggle_on', 'knob', 'btn', 'btn_primary', 'btn_cta', 'bar_track', 'bar_fill', 'notify', 'gem'].map(n => P.ui + 'frame/' + n + '.png'), P.ui + 'ui_side_bg.jpg'].forEach(u => urls.add(u));
+  ['assets/fx/fogc_a.png', ...['dialog', 'thought', 'narration', 'nameplate', 'nameplate_minor', 'choice', 'choice_paid', 'choice2', 'choice_paid2', 'currency', 'menu', 'panel', 'menu_item', 'menu_item_on', 'card', 'medal', 'fear_track', 'toggle_off', 'toggle_on', 'knob', 'btn', 'btn_primary', 'btn_cta', 'bar_track', 'bar_fill', 'notify', 'gem'].map(n => P.ui + 'frame/' + n + '.png')].forEach(u => warmUrls.add(u));
   for (const m of src.matchAll(/\^(bg|show|emo|cg):\s*([a-z0-9_]+)(?:\s+([a-z0-9_]+))?/g)) {
-    if (m[1] === 'bg') urls.add(P.bg + 'bg_' + m[2] + '.jpg');
-    else if (m[1] === 'cg') { if (m[2] !== 'off') urls.add(P.cg + 'cg_' + m[2] + '.jpg'); }
-    else { const d = charDef(m[2]); if (d && d.art !== false) { urls.add(P.char + d.file + '_body.png'); urls.add(P.char + `${d.file}_face_${m[3] || d.face || 'neutral'}.png`); } }
+    if (m[1] === 'bg') warmUrls.add(P.bg + 'bg_' + m[2] + '.jpg');
+    else if (m[1] === 'cg') { if (m[2] !== 'off') warmUrls.add(P.cg + 'cg_' + m[2] + '.jpg'); }
+    else { const d = charDef(m[2]); if (d && d.art !== false) { warmUrls.add(P.char + d.file + '_body.png'); warmUrls.add(P.char + `${d.file}_face_${m[3] || d.face || 'neutral'}.png`); } }
   }
-  const list = [...urls]; let done = 0; const total = list.length + 2;
+  const list = [...urls], warm = [...warmUrls]; let done = 0; const total = list.length + warm.length + 2;
   const fill = $('.loader .fill'), pct = $('.loader .pct');
   let shown = 0; const t0 = performance.now(); const MIN = 2200;
   const paint = () => {
@@ -677,7 +689,8 @@ async function boot() {
   const fonts = document.fonts ? Promise.all(['600 60px Cormorant', 'italic 500 60px Cormorant', '400 50px Lora'].map(f => document.fonts.load(f, 'Аа'))).catch(() => {}) : Promise.resolve();
   fonts.then(() => done++);
   detectSkins().then(() => done++);
-  list.forEach(u => loadImg(u).then(img => { done++; if (img && img.decode) img.decode().catch(() => {}); if (!img) console.warn('Не найден файл', u); }));
+  list.forEach(u => loadImg(u).then(img => { done++; if (!img) console.warn('Не найден файл', u); }));
+  warm.forEach(u => (window.fetch ? fetch(u).then(r => { if (!r.ok) console.warn('Не найден файл', u); return r.blob(); }).catch(() => loadImg(u)) : loadImg(u)).then(() => { done++; }));
   let fin = false;
   function finished() {
     if (fin) return; fin = true; clearInterval(tipTimer);
