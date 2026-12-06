@@ -14,7 +14,7 @@
 <title>Рожденная Луной</title>
 <link rel="icon" href="assets/ui/ui_site_icon.png">
 <link rel="apple-touch-icon" href="assets/ui/ui_site_icon.png">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 <div id="app">
@@ -37,12 +37,11 @@
     <div id="ui">
       <div id="topbar">
         <div id="currency" class="skin-currency" aria-label="Валюта"><span class="gem"></span><span id="currency-val">250</span></div>
-        <button id="menu-btn" class="skin-menuBtn" aria-label="Меню"><i class="ring"></i><span></span><span></span><span></span></button>
+        <button id="menu-btn" class="skin-menuBtn" aria-label="Меню"><span></span><span></span><span></span></button>
       </div>
 
-      <div id="dialog" class="textbox frame skin-dialog">
-        <i class="orn tl"></i><i class="orn tr"></i><i class="orn bl"></i><i class="orn br"></i>
-        <div class="nameplate skin-nameplate"><i class="wing l"></i><span class="name"></span><i class="wing r"></i></div>
+      <div id="dialog" class="textbox skin-dialog">
+        <div class="nameplate skin-nameplate"><span class="name"></span></div>
         <div class="text"></div>
         <div class="next"></div>
       </div>
@@ -52,9 +51,7 @@
         <div class="next"></div>
       </div>
       <div id="narration" class="textbox skin-narration">
-        <div class="ornament top"></div>
         <div class="text"></div>
-        <div class="ornament bottom"></div>
       </div>
 
       <div id="choices">
@@ -65,8 +62,7 @@
 
       <div id="notify-wrap"></div>
 
-      <div id="menu" class="frame skin-menuPanel">
-        <i class="orn tl"></i><i class="orn tr"></i><i class="orn bl"></i><i class="orn br"></i>
+      <div id="menu" class="skin-menuPanel">
         <div class="menu-head">Меню</div>
         <button data-panel="wardrobe"><i class="med"><i class="ic ic-wardrobe"></i></i><span>Гардероб</span><b></b></button>
         <button data-panel="stats"><i class="med"><i class="ic ic-stats"></i></i><span>Характеристики</span><b></b></button>
@@ -76,39 +72,37 @@
       </div>
 
       <div id="panel" class="panel">
-        <div class="panel-inner frame">
-          <i class="orn tl"></i><i class="orn tr"></i><i class="orn bl"></i><i class="orn br"></i>
+        <div class="panel-inner">
           <div class="panel-head"><h2 class="panel-title"></h2><div class="divider"></div></div>
           <div class="panel-body"></div>
         </div>
-        <button class="panel-close" aria-label="Закрыть"><i class="ring"></i><span></span><span></span></button>
+        <button class="panel-close" aria-label="Закрыть"><span></span><span></span></button>
       </div>
 
       <div id="screen-loading" class="screen">
         <div class="cover"><div class="cover-img"></div><div class="moon-glow"></div></div>
         <div class="cover-fog"><div class="fog f1"></div><div class="fog f2"></div></div>
         <div class="cover-shade"></div>
-        <div class="title-wrap"><div class="title-box"><img class="title" src="assets/ui/ui_title.png" alt="Рожденная Луной"><div class="title-shine"></div></div></div>
+        <div class="title-wrap"><div class="title-box"><img class="title t1" src="assets/ui/ui_title.png" alt="Рожденная Луной"><img class="title t2" src="assets/ui/ui_title.png" alt=""><div class="title-shine"></div></div></div>
         <div class="loader">
           <div class="bar"><div class="fill"></div></div>
           <div class="loader-label">Загрузка <span class="pct">0%</span></div>
           <div class="loader-tip"></div>
         </div>
         <div class="start-wrap">
-          <div class="start-glow"><button id="btn-start" class="btn-start skin-start"><i class="wing l"></i><span>Начать</span><i class="wing r"></i></button></div>
+          <div class="start-glow"><button id="btn-start" class="btn-start skin-start"><span>Начать</span></button></div>
           <button id="btn-restart" class="btn-link">Начать заново</button>
         </div>
         <div class="demo-mark">демо-версия</div>
       </div>
 
       <div id="screen-end" class="screen">
-        <div class="end-inner frame">
-          <i class="orn tl"></i><i class="orn tr"></i><i class="orn bl"></i><i class="orn br"></i>
+        <div class="end-inner">
           <div class="end-kicker">Глава I</div>
           <h1 class="end-title">Серия окончена</h1>
           <div class="divider"></div>
           <div class="end-stats"></div>
-          <div class="start-glow"><button id="btn-finish" class="btn-start"><i class="wing l"></i><span>Завершить</span><i class="wing r"></i></button></div>
+          <div class="start-glow"><button id="btn-finish" class="btn-start"><span>Завершить</span></button></div>
         </div>
       </div>
 
@@ -117,9 +111,9 @@
     </div>
   </div>
 </div>
-<script src="js/config.js"></script>
+<script src="js/config.js?v=3"></script>
 <script src="js/ink.js"></script>
-<script src="story/story.js"></script>
-<script src="js/engine.js"></script>
+<script src="story/story.js?v=3"></script>
+<script src="js/engine.js?v=3"></script>
 </body>
 </html>

@@ -298,6 +298,7 @@ function showLine(line) {
     $('.name', box).textContent = line.name;
     const side = line.id ? charDef(line.id).side : 'right';
     box.classList.toggle('right', side === 'right');
+    box.classList.toggle('minor', !line.id);
   }
   setSpeaker(line.id, line.kind);
   const wasShown = box.classList.contains('show');
@@ -417,7 +418,7 @@ function showChoices() {
     if (h && !hint) hint = h.val || 'Этот выбор повлияет на историю';
     const b = document.createElement('button'); b.className = 'choice' + (paid ? ' paid skin-choicePaid' : ' skin-choice');
     b.style.transitionDelay = (0.08 + i * 0.09) + 's';
-    b.innerHTML = `<i class="wing l"></i><span class="ctext"></span>` + (paid ? `<span class="tag">особый выбор</span><span class="price"><span class="gem"></span><span>${parseInt(paid.val, 10) || 0}</span></span><span class="shine"></span>` : `<i class="wing r"></i>`);
+    b.innerHTML = `<span class="ctext"></span>` + (paid ? `<span class="price"><span class="gem"></span><span>${parseInt(paid.val, 10) || 0}</span></span><span class="shine"></span>` : '');
     $('.ctext', b).textContent = ch.text;
     if (paid) markGem($('.gem', b));
     applySkin(b, paid ? 'choicePaid' : 'choice');
@@ -425,10 +426,15 @@ function showChoices() {
     list.appendChild(b);
   });
   const hEl = $('.hint', elChoices);
-  if (hint) { hEl.innerHTML = '<span class="hint-ic"></span><span></span>'; hEl.lastChild.textContent = hint; hEl.classList.add('on'); } else hEl.classList.remove('on');
+  if (hint) { hEl.innerHTML = '<span></span>'; hEl.lastChild.textContent = hint; hEl.classList.add('on'); } else hEl.classList.remove('on');
+  fitChoices();
   elChoices.classList.remove('leaving');
   requestAnimationFrame(() => requestAnimationFrame(() => elChoices.classList.add('show')));
   save(true);
+}
+// длинный выбор в две строки получает высокую рамку (острия не искажаются)
+function fitChoices() {
+  $$('.choice', elChoices).forEach(b => { b.classList.remove('two'); if (b.offsetHeight > 185) b.classList.add('two'); });
 }
 async function pick(i, btn, price) {
   if (mode !== 'choice' || busy) return; busy = true;
@@ -537,7 +543,7 @@ function endEpisode() {
   mode = 'end'; hideBoxes(); clearSave();
   const wrap = $('.end-stats'); wrap.innerHTML = '';
   const mini = document.createElement('div'); mini.className = 'mini';
-  C.stats.forEach(s => { const d = document.createElement('div'); d.innerHTML = `<div class="medal xs"><img alt="" src="${P.ui + s.icon}"></div><b>${story.variablesState[s.id] || 0}</b><small></small>`; $('small', d).textContent = s.name; mini.appendChild(d); });
+  C.stats.forEach(s => { const d = document.createElement('div'); d.innerHTML = `<div class="medal xs"><img alt="" src="${P.ui + s.icon}"></div><div class="t"><b>${story.variablesState[s.id] || 0}</b><small></small></div>`; $('small', d).textContent = s.name; mini.appendChild(d); });
   wrap.appendChild(mini); wrap.appendChild(fearBlock());
   $('#screen-end').classList.add('show');
 }
@@ -652,7 +658,7 @@ async function boot() {
   const src = JSON.stringify(storyContent);
   const urls = new Set([P.ui + 'ui_title.png', 'assets/cover/ui_cover.jpg']);
   C.stats.concat([C.fear]).forEach(s => urls.add(P.ui + s.icon));
-  ['assets/fx/fog_a.png', 'assets/fx/fog_b.png', 'assets/fx/grain.png', P.ui + 'orn_corner.svg', P.ui + 'orn_crest.svg', P.ui + 'orn_wing.svg', P.ui + 'orn_divider.svg', P.ui + 'ui_side_bg.jpg'].forEach(u => urls.add(u));
+  ['assets/fx/fog_a.png', 'assets/fx/fog_b.png', 'assets/fx/grain.png', ...['dialog', 'thought', 'narration', 'nameplate', 'nameplate_minor', 'choice', 'choice_paid', 'choice2', 'choice_paid2', 'currency', 'menu', 'panel', 'menu_item', 'menu_item_on', 'card', 'medal', 'fear_track', 'toggle_off', 'toggle_on', 'knob', 'btn', 'btn_primary', 'btn_cta', 'bar_track', 'bar_fill', 'notify', 'gem'].map(n => P.ui + 'frame/' + n + '.png'), P.ui + 'ui_side_bg.jpg'].forEach(u => urls.add(u));
   for (const m of src.matchAll(/\^(bg|show|emo|cg):\s*([a-z0-9_]+)(?:\s+([a-z0-9_]+))?/g)) {
     if (m[1] === 'bg') urls.add(P.bg + 'bg_' + m[2] + '.jpg');
     else if (m[1] === 'cg') { if (m[2] !== 'off') urls.add(P.cg + 'cg_' + m[2] + '.jpg'); }
@@ -684,6 +690,6 @@ async function boot() {
   }
 }
 
-window.VN = { get story() { return story; }, get mode() { return mode; }, get typing() { return !!typing; }, advance, openPanel, closePanel, openMenu, closeMenu, startGame, toTitle, effect, notify, readSave, layout };
+window.VN = { get story() { return story; }, get mode() { return mode; }, get typing() { return !!typing; }, advance, openPanel, closePanel, openMenu, closeMenu, startGame, toTitle, effect, notify, readSave, layout, fitChoices };
 boot();
 })();

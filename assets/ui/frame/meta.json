@@ -1,0 +1,247 @@
+{
+ "dialog": {
+  "size": [
+   1108,
+   420
+  ],
+  "slice": [
+   120,
+   120
+  ]
+ },
+ "thought": {
+  "size": [
+   1108,
+   400
+  ],
+  "slice": [
+   0,
+   90
+  ]
+ },
+ "narration": {
+  "size": [
+   1200,
+   300
+  ],
+  "slice": [
+   0,
+   100
+  ]
+ },
+ "nameplate": {
+  "size": [
+   460,
+   112
+  ],
+  "slice": [
+   0,
+   60
+  ]
+ },
+ "nameplate_minor": {
+  "size": [
+   460,
+   112
+  ],
+  "slice": [
+   0,
+   60
+  ]
+ },
+ "choice": {
+  "size": [
+   1084,
+   170
+  ],
+  "slice": [
+   0,
+   76
+  ]
+ },
+ "choice_paid": {
+  "size": [
+   1084,
+   170
+  ],
+  "slice": [
+   0,
+   76
+  ]
+ },
+ "choice2": {
+  "size": [
+   1084,
+   250
+  ],
+  "slice": [
+   0,
+   104
+  ]
+ },
+ "choice_paid2": {
+  "size": [
+   1084,
+   250
+  ],
+  "slice": [
+   0,
+   104
+  ]
+ },
+ "currency": {
+  "size": [
+   310,
+   104
+  ],
+  "slice": [
+   0,
+   52
+  ]
+ },
+ "menu": {
+  "size": [
+   150,
+   128
+  ],
+  "slice": null
+ },
+ "panel": {
+  "size": [
+   1200,
+   1400
+  ],
+  "slice": [
+   110,
+   110
+  ]
+ },
+ "menu_item": {
+  "size": [
+   600,
+   116
+  ],
+  "slice": [
+   0,
+   52
+  ]
+ },
+ "menu_item_on": {
+  "size": [
+   600,
+   116
+  ],
+  "slice": [
+   0,
+   52
+  ]
+ },
+ "card": {
+  "size": [
+   520,
+   480
+  ],
+  "slice": [
+   44,
+   44
+  ]
+ },
+ "medal": {
+  "size": [
+   220,
+   220
+  ],
+  "slice": null
+ },
+ "fear_track": {
+  "size": [
+   1000,
+   60
+  ],
+  "slice": [
+   0,
+   44
+  ]
+ },
+ "toggle_off": {
+  "size": [
+   190,
+   92
+  ],
+  "slice": null
+ },
+ "toggle_on": {
+  "size": [
+   190,
+   92
+  ],
+  "slice": null
+ },
+ "knob": {
+  "size": [
+   76,
+   76
+  ],
+  "slice": null
+ },
+ "btn": {
+  "size": [
+   460,
+   150
+  ],
+  "slice": [
+   0,
+   70
+  ]
+ },
+ "btn_primary": {
+  "size": [
+   460,
+   150
+  ],
+  "slice": [
+   0,
+   70
+  ]
+ },
+ "btn_cta": {
+  "size": [
+   720,
+   170
+  ],
+  "slice": [
+   0,
+   84
+  ]
+ },
+ "bar_track": {
+  "size": [
+   900,
+   44
+  ],
+  "slice": [
+   0,
+   30
+  ]
+ },
+ "bar_fill": {
+  "size": [
+   900,
+   24
+  ],
+  "slice": [
+   0,
+   16
+  ]
+ },
+ "notify": {
+  "size": [
+   1180,
+   164
+  ],
+  "slice": [
+   0,
+   72
+  ]
+ }
+}
