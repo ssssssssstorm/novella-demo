@@ -22,7 +22,7 @@ Object.entries(C.characters).forEach(([id, c]) => { NAME_TO_ID[c.name.toLowerCas
 const UA = navigator.userAgent;
 const LOW = /[?&]full\b/.test(location.search) ? false : (/[?&]low\b/.test(location.search) || /iPhone|iPad|iPod|Android/i.test(UA) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(UA)) || (window.matchMedia && matchMedia('(pointer:coarse)').matches));
 document.documentElement.classList.toggle('low', LOW);
-const ZOOM = !!(window.CSS && CSS.supports && CSS.supports('zoom', '1'));
+let ZOOM = !/[?&]nozoom\b/.test(location.search) && !!(window.CSS && CSS.supports && CSS.supports('zoom', '1'));
 let sideSet = false;
 const L = { s: 1, W: 1440, left: 0, top: 0, safeTop: 0, safeBot: 0 };
 const probe = document.createElement('div');
@@ -47,8 +47,49 @@ function layout() {
   root.style.setProperty('--vx1', (1440 + W) / 2 + 'px');
   root.style.setProperty('--safe-top', L.safeTop + 'px');
   root.style.setProperty('--safe-bot', L.safeBot + 'px');
+  const LY = C.layout || {};
+  root.style.setProperty('--dlg-top', (LY.dialogTop || 1640) + 'px');
+  root.style.setProperty('--narr-y', (LY.narrationY || 1280) + 'px');
   FX.resize(); if (window.TitleFXReady) TitleFX.resize();
+  // размеры окон пересчитываются заново (никаких «залипших» высот после смены размера экрана)
+  Object.values(boxes).forEach(b => { b.style.height = ''; });
+  if (typeof fitBoxes === 'function') fitBoxes();
+  scheduleTextFix();
 }
+
+/* ---------------- Защита размера текста ----------------
+   Safari на iPhone умеет сам увеличивать текст (настройка aA, автоподгонка размера текста),
+   из-за чего буквы становятся огромными и вылезают из рамок. Мы измеряем, во сколько раз реально
+   растянут текст относительно блока известной ширины (так не важно, как браузер считает zoom),
+   и если ответ не 1, гасим растяжку через text-size-adjust. Если не помогло, переключаем сцену
+   с CSS zoom на transform: scale. */
+const TF = { tsa: 100, tries: 0, timer: 0, probe: null, ref: null, w0: 0 };
+function textRatio() {
+  if (!TF.probe) {
+    TF.ref = document.createElement('div'); TF.probe = document.createElement('span');
+    TF.ref.style.cssText = 'position:absolute;left:0;top:0;width:1000px;height:2px;visibility:hidden;pointer-events:none';
+    TF.probe.style.cssText = "position:absolute;left:0;top:10px;white-space:nowrap;visibility:hidden;pointer-events:none;font:400 100px/1 'Lora',Georgia,serif;letter-spacing:0";
+    TF.probe.textContent = 'MMMMMMMMMM'; vp.appendChild(TF.ref); vp.appendChild(TF.probe);
+  }
+  try {
+    const cx = document.createElement('canvas').getContext('2d'); cx.font = "400 100px 'Lora',Georgia,serif";
+    const w0 = cx.measureText('MMMMMMMMMM').width, rw = TF.ref.getBoundingClientRect().width, pw = TF.probe.getBoundingClientRect().width;
+    if (!w0 || !rw || !pw) return 1;
+    return (pw / rw) / (w0 / 1000);
+  } catch (e) { return 1; }
+}
+function setTsa(v) { TF.tsa = v; root.style.webkitTextSizeAdjust = root.style.textSizeAdjust = v + '%'; }
+function scheduleTextFix() { clearTimeout(TF.timer); TF.timer = setTimeout(fixTextScale, 120); }
+function fixTextScale() {
+  const r = textRatio(); VN_DBG.textRatio = r;
+  if (Math.abs(r - 1) <= .04) { TF.tries = 0; return; }
+  if (TF.tries >= 3) return;
+  TF.tries++;
+  if (TF.tries === 1 || TF.tsa !== 100) { setTsa(Math.max(20, Math.min(100, Math.round(TF.tsa / r)))); }
+  else if (ZOOM) { ZOOM = false; vp.style.zoom = ''; vp.style.left = vp.style.top = '0px'; }
+  layout();
+}
+const VN_DBG = { textRatio: 1 };
 
 /* ---------------- Частицы (пыль, искры) ---------------- */
 const FX = (() => {
@@ -356,7 +397,7 @@ function onStatChange(id, val) {
   const prev = lastVals[id] || 0; lastVals[id] = val;
   const d = val - prev; if (!d) return;
   const info = statInfo(id); if (!info) return;
-  notify({ icon: P.ui + info.icon, name: info.name, sub: id === C.fear.id ? (d > 0 ? 'Страх растёт' : 'Страх отступает') : (d > 0 ? 'Характеристика повысилась' : 'Характеристика понизилась'), val: (d > 0 ? '+' : '−') + Math.abs(d), minus: id === C.fear.id ? d < 0 : d < 0 });
+  notify({ icon: P.ui + info.icon, name: (d > 0 ? '+' : '\u2212') + Math.abs(d) + ' ' + info.name, sub: '', val: '', minus: d < 0 });
 }
 
 /* ---------------- Фон ---------------- */
@@ -504,7 +545,11 @@ function showLine(line) {
   tEl.appendChild(frag);
   box.style.height = 'auto';
   const to = box.offsetHeight;
-  if (wasShown && Math.abs(from - to) > 2) { box.style.height = from + 'px'; box.offsetHeight; box.style.height = to + 'px'; }
+  placeBox(box, to);
+  if (wasShown && Math.abs(from - to) > 2) {
+    box.style.height = from + 'px'; box.offsetHeight; box.style.height = to + 'px';
+    clearTimeout(box._ht); box._ht = setTimeout(() => { box.style.height = ''; }, 420);
+  } else box.style.height = '';
   box.classList.add('show'); box.classList.remove('done');
   if (typing) cancelAnimationFrame(typing.raf);
   const t0 = performance.now() + (wasShown ? 60 : 260); let i = 0;
@@ -516,6 +561,15 @@ function showLine(line) {
   };
   typing.raf = requestAnimationFrame(tick);
 }
+/* Окно реплики и мыслей стоит верхним краем на уровне пояса и растёт вниз, поэтому плашка с именем
+   не прыгает от реплики к реплике. Очень длинный текст сдвигает окно вверх ровно настолько, чтобы влезть. */
+function placeBox(box, h) {
+  if (box.id === 'narration') return;
+  const top = (C.layout && C.layout.dialogTop) || 1640;
+  const maxTop = 2560 - L.safeBot - 70 - h;
+  box.style.top = Math.max(300, Math.min(top, maxTop)) + 'px';
+}
+function fitBoxes() { Object.values(boxes).forEach(b => { if (b.classList.contains('show')) placeBox(b, b.offsetHeight); }); }
 function completeTyping() { if (!typing) return; cancelAnimationFrame(typing.raf); typing.spans.forEach(s => s.classList.add('v')); typing.box.classList.add('done'); typing = null; }
 function hideBoxes() { Object.values(boxes).forEach(b => b.classList.remove('show', 'done')); }
 
@@ -736,9 +790,7 @@ function toTitle() {
 function endEpisode() {
   mode = 'end'; hideBoxes(); clearSave();
   const wrap = $('.end-stats'); wrap.innerHTML = '';
-  const mini = document.createElement('div'); mini.className = 'mini';
-  C.stats.forEach(s => { const d = document.createElement('div'); d.innerHTML = `<div class="medal xs"><img alt="" src="${P.ui + s.icon}"></div><div class="t"><b>${story.variablesState[s.id] || 0}</b><small></small></div>`; $('small', d).textContent = s.name; mini.appendChild(d); });
-  wrap.appendChild(mini); wrap.appendChild(fearBlock());
+  wrap.appendChild(statsRow(true));
   $('#screen-end').classList.add('show');
   Audio2.sting('sting_end');
 }
@@ -748,19 +800,23 @@ function openMenu() { if (mode !== 'play' && mode !== 'choice') return; if (!app
 function closeMenu() { if (app.classList.contains('menu-open')) Audio2.sfx('menu_close'); app.classList.remove('menu-open'); }
 const PANEL = $('#panel');
 let panelOpen = false;
-function fearBlock() {
-  const f = C.fear, v = story ? (story.variablesState[f.id] || 0) : 0;
-  const pos = (Math.max(f.min, Math.min(f.max, v)) - f.min) / (f.max - f.min) * 100;
-  const el = document.createElement('div'); el.className = 'fear-block';
-  const fillL = v >= 0 ? 50 : pos, fillW = Math.abs(pos - 50);
-  el.innerHTML = `<div class="fear-head"><div class="medal sm"><img alt="" src="${P.ui + f.icon}"></div><div class="f-name"></div><div class="f-val">${v > 0 ? '+' + v : (v < 0 ? '−' + Math.abs(v) : '0')}</div></div>
-    <div class="fear-bar"><div class="fear-track"><div class="fear-fill ${v >= 0 ? 'plus' : 'minus'}" style="left:50%;width:0"></div><div class="fear-ticks"></div></div>
-    <div class="fear-center"></div><div class="fear-knob" style="left:50%"><img alt="" src="${P.ui + f.icon}"></div></div>
-    <div class="fear-legend"><span class="l"><b>−</b><span class="t"></span></span><span class="r"><span class="t"></span><b>+</b></span></div>`;
-  $('.f-name', el).textContent = f.name;
-  $('.l .t', el).textContent = f.minusLabel; $('.r .t', el).textContent = f.plusLabel;
-  setTimeout(() => { $('.fear-fill', el).style.left = fillL + '%'; $('.fear-fill', el).style.width = fillW + '%'; $('.fear-knob', el).style.left = pos + '%'; }, 120);
-  return el;
+/* Все 5 статов одинаково: значок и число. Название одно, показывается по нажатию на значок. */
+function statsRow(compact) {
+  const row = document.createElement('div'); row.className = 'stat-row' + (compact ? ' compact' : '');
+  const cap = document.createElement('div'); cap.className = 'stat-cap'; cap.innerHTML = '&nbsp;';
+  let capT = 0;
+  C.stats.concat([C.fear]).forEach(info => {
+    const v = story ? (story.variablesState[info.id] || 0) : 0;
+    const c = document.createElement('div'); c.className = 'stat-item';
+    c.innerHTML = `<div class="medal"><img alt="" src="${P.ui + info.icon}"></div><div class="s-val">${v < 0 ? '\u2212' + Math.abs(v) : v}</div>`;
+    c.addEventListener('click', e => {
+      e.stopPropagation(); cap.textContent = info.name; cap.classList.add('on'); clearTimeout(capT);
+      capT = setTimeout(() => { cap.classList.remove('on'); }, 2200);
+    });
+    row.appendChild(c);
+  });
+  const box = document.createElement('div'); box.className = 'stats-wrap'; box.appendChild(row); box.appendChild(cap);
+  return box;
 }
 function openPanel(kind) {
   closeMenu();
@@ -768,13 +824,7 @@ function openPanel(kind) {
   $('.panel-title', PANEL).textContent = titles[kind] || '';
   const body = $('.panel-body', PANEL); body.innerHTML = '';
   if (kind === 'stats') {
-    const g = document.createElement('div'); g.className = 'stat-grid';
-    C.stats.forEach(s => {
-      const c = document.createElement('div'); c.className = 'stat-card';
-      c.innerHTML = `<div class="medal"><img class="s-ic" alt="" src="${P.ui + s.icon}"></div><div class="s-name"></div><div class="s-val">${story.variablesState[s.id] || 0}</div>`;
-      $('.s-name', c).textContent = s.name; g.appendChild(c);
-    });
-    body.appendChild(g); body.appendChild(fearBlock());
+    body.appendChild(statsRow(false));
   } else if (kind === 'settings') {
     [['music', 'Музыка', 'ic-music'], ['sound', 'Звуки', 'ic-sound']].forEach(([k, n, ic]) => {
       const r = document.createElement('div'); r.className = 'set-row';
@@ -892,6 +942,6 @@ async function boot() {
   }
 }
 
-window.VN = { audio: Audio2, get story() { return story; }, get mode() { return mode; }, get typing() { return !!typing; }, advance, openPanel, closePanel, openMenu, closeMenu, startGame, toTitle, effect, notify, readSave, layout, fitChoices };
+window.VN = { get textRatio() { return VN_DBG.textRatio; }, get tsa() { return TF.tsa; }, get zoomMode() { return ZOOM; }, fixTextScale, audio: Audio2, get story() { return story; }, get mode() { return mode; }, get typing() { return !!typing; }, advance, openPanel, closePanel, openMenu, closeMenu, startGame, toTitle, effect, notify, readSave, layout, fitChoices };
 boot();
 })();
